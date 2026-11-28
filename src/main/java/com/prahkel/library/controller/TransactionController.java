@@ -17,9 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.prahkel.library.dto.BorrowBookRequest;
 import com.prahkel.library.dto.BorrowingResponse;
+import com.prahkel.library.dto.GiveawayRequest;
+import com.prahkel.library.dto.OwnershipTransferResponse;
 import com.prahkel.library.dto.ReturnBookRequest;
 import com.prahkel.library.model.Borrowing;
+import com.prahkel.library.model.OwnershipTransfer;
 import com.prahkel.library.service.BorrowService;
+import com.prahkel.library.service.TransferService;
 
 
 @RestController                          // 1: this class serves HTTP, and return values become JSON
@@ -28,8 +32,11 @@ import com.prahkel.library.service.BorrowService;
 public class TransactionController {
     private final BorrowService borrowService;
 
-    public TransactionController(BorrowService borrowService){
+    private final TransferService transferService;
+
+    public TransactionController(BorrowService borrowService, TransferService transferService){
         this.borrowService = borrowService;
+        this.transferService  = transferService;
     }
 
     @PostMapping("/borrow")
@@ -79,5 +86,14 @@ public class TransactionController {
     public ResponseEntity<List<BorrowingResponse>> allOverdueLoans() {
         List<Borrowing> overdueLoans = borrowService.getOverdueBorrowings();
         return ResponseEntity.ok(overdueLoans.stream().map(BorrowingResponse::from).toList());        
+    }
+
+    @PostMapping("/giveaway")
+    public ResponseEntity<OwnershipTransferResponse> giveAwayACopy(
+            @Valid @RequestBody GiveawayRequest request) {
+        OwnershipTransfer transfer = transferService.giveAway(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(OwnershipTransferResponse.from(transfer));
     }
 }

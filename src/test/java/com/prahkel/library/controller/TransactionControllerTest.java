@@ -2,6 +2,8 @@ package com.prahkel.library.controller;
 
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,10 +21,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.prahkel.library.dto.BorrowBookRequest;
+import com.prahkel.library.dto.GiveawayRequest;
 import com.prahkel.library.dto.ReturnBookRequest;
+import com.prahkel.library.exception.BookCopyNotFoundException;
 import com.prahkel.library.exception.BookNotAvailableException;
 import com.prahkel.library.exception.BookNotBorrowedException;
 import com.prahkel.library.exception.BorrowingNotFoundException;
+import com.prahkel.library.exception.MemberNotFoundException;
 import com.prahkel.library.model.Book;
 import com.prahkel.library.model.BookCondition;
 import com.prahkel.library.model.BookCopy;
@@ -32,18 +37,23 @@ import com.prahkel.library.model.BorrowingStatus;
 import com.prahkel.library.model.CopyVisibility;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.model.OwnershipTransfer;
+import com.prahkel.library.model.TransactionType;
 import com.prahkel.library.service.impl.BorrowServiceImpl;
-
+import com.prahkel.library.service.TransferService;
 
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(TransactionController.class)
 public class TransactionControllerTest {
-     @Autowired
+    @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean 
     private BorrowServiceImpl borrowService;
+
+    @MockitoBean 
+    private TransferService transferService;
 
     @Autowired 
     private ObjectMapper objectMapper;
@@ -357,5 +367,98 @@ public class TransactionControllerTest {
                 .andExpect(jsonPath("$[1].borrowerId").value(9))
                 .andExpect(jsonPath("$[1].status").value("OVERDUE"));
     }
+
+    @Test 
+    void giveAway_shouldReturn201WithTransfer() throws Exception {
+
+
+        LibraryMember giver = new LibraryMember("Giver", "giver@test.com", MemberType.INDIVIDUAL);
+        giver.setId(1L);
+        LibraryMember recipient = new LibraryMember("Recipient", "recipient@test.com", MemberType.INDIVIDUAL);
+        recipient.setId(2L);
+
+        BookCopy copy = new BookCopy("BC-1", BookCondition.GOOD,
+                LocalDate.of(2026, 11, 23), giver, CopyVisibility.PUBLIC);
+        copy.setId(32L);
+
+        OwnershipTransfer transfer = new OwnershipTransfer(
+                copy, giver, recipient,
+                TransactionType.GIVEAWAY_DONATION, LocalDate.of(2026, 11, 23));
+        transfer.setId(1L);
+        when(transferService.giveAway(any(GiveawayRequest.class))).thenReturn(transfer);
+
+        mockMvc.perform(post("/api/v1/transactions/giveaway")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"copyId\":10,\"recipientMemberId\":2}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("GIVEAWAY_DONATION"))
+                .andExpect(jsonPath("$.status").value("TRANSFERRED"))
+                .andExpect(jsonPath("$.fromMemberId").value(1))
+                .andExpect(jsonPath("$.toMemberId").value(2));
+    }
+
+    @Test 
+    void giveAway_shouldReturn404WhenCopyIsMissing() throws Exception{
+       
+        GiveawayRequest giveAway = new GiveawayRequest(3L,2L);
+
+        when(transferService.giveAway(any(GiveawayRequest.class))).thenThrow(
+            new BookCopyNotFoundException("Copy with ID: 3L, was not found.")
+        );
+
+        mockMvc.perform(post("/api/v1/transactions/giveaway")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(giveAway)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test 
+    void giveAway_shouldReturn404WhenMemberIsMissing() throws Exception{
+
+        GiveawayRequest giveAway = new GiveawayRequest(3L,2L);
+
+        when(transferService.giveAway(any(GiveawayRequest.class))).thenThrow(
+            new MemberNotFoundException("Member with ID: 2L, was not found.")
+        );
+
+        mockMvc.perform(post("/api/v1/transactions/giveaway")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(giveAway)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+
+    }
     
+    @Test 
+    void giveAway_shouldReturn400WhenRequestIsBad() throws Exception{
+        GiveawayRequest giveAway = new GiveawayRequest(null, 2L);
+
+        verify(transferService,never()).giveAway(any(GiveawayRequest.class));
+
+        mockMvc.perform(post("/api/v1/transactions/giveaway")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(giveAway)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test 
+    void giveAway_shouldReturn409WhenCopyIsOnLoan() throws Exception{
+    
+
+        GiveawayRequest giveAway = new GiveawayRequest(3L,2L);
+
+        when(transferService.giveAway(any(GiveawayRequest.class))).thenThrow(
+            new BookNotAvailableException("Copy with ID: 3L, is on loan.")
+        );
+
+        mockMvc.perform(post("/api/v1/transactions/giveaway")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(giveAway)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
+        
+    }
 }
+

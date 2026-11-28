@@ -3,7 +3,6 @@ package com.prahkel.library.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import com.prahkel.library.model.BookLifecycleStatus;
 import com.prahkel.library.model.Borrowing;
 import com.prahkel.library.model.BorrowingStatus;
 
