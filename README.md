@@ -6,11 +6,11 @@
 
 LibraryManagementSystem catalogs books and individual-owned copies, with copies marked `PRIVATE` for owner-only use or `PUBLIC` for community discovery and borrowing. Platform members discover and borrow public copies, while borrowings are tracked from loan through return. The domain also distinguishes `LibraryMember`, a platform member that owns copies, from `Borrower`, an external patron associated with a library or organization member.
 
-The system is being modernized into a peer-to-peer book-sharing platform where individuals and organizations can manage their collections and exchanges. Owners can also give books away or donate them in the future, but the donation workflow is not implemented yet.
+The system is being modernized into a peer-to-peer book-sharing platform where individuals and organizations can manage their collections and exchanges. Owners can give copies away to any library member or donate them to organization members. Loans are recorded as borrowings; each giveaway or library donation is recorded as an ownership transfer with its type and `TRANSFERRED` status.
 
 The architecture is layered: controllers handle REST resources, services implement business rules, and repositories persist domain entities through Spring Data JPA. `GlobalExceptionHandler` returns structured errors as `{timestamp, status, error, message, path}`.
 
-The domain model includes `Book`, `BookCopy`, `LibraryMember`, `Borrower`, and `Borrowing`.
+The domain model includes `Book`, `BookCopy`, `LibraryMember`, `Borrower`, `Borrowing`, and `OwnershipTransfer`, with `TransactionType` and `TransferStatus` enums.
 
 ## Tech stack
 
@@ -29,10 +29,11 @@ The domain model includes `Book`, `BookCopy`, `LibraryMember`, `Borrower`, and `
 - Member-owned book copies with `PRIVATE` and `PUBLIC` visibility
 - Community discovery of available public copies
 - Borrowing and return workflows
+- Ownership transfers: giveaways to any member and library donations to organization members, with transfer history recorded
 - Reporting through the 16-method `ReportService`, including counts, active and overdue borrowings, borrower history, and late fees (`$1.50` per day for 14-day loans, with overdue status calculated from due dates)
 - Structured validation and application error responses
 - PostgreSQL/Flyway persistence and H2 development persistence
-- 110 passing tests
+- 125 passing tests
 
 ## Project structure
 
@@ -65,7 +66,8 @@ The domain model includes `Book`, `BookCopy`, `LibraryMember`, `Borrower`, and `
 │   │   │           └── impl/
 │   │   └── resources/
 │   │       └── db/migration/
-│   │           └── V1__initial__schema.sql
+│   │           ├── V1__initial__schema.sql
+│   │           └── V2__ownership__transfers.sql
 │   └── test/
 │       ├── java/
 │       │   └── com/prahkel/library/
@@ -182,6 +184,8 @@ Base path: `/api/v1/transactions`
 |---|---|---|
 | `POST` | `/api/v1/transactions/borrow` | Borrow a copy |
 | `POST` | `/api/v1/transactions/return` | Return a copy |
+| `POST` | `/api/v1/transactions/giveaway` | Give a copy to another member |
+| `POST` | `/api/v1/transactions/donate` | Donate a copy to an organization member |
 | `GET` | `/api/v1/transactions/{id}` | Get a transaction by id |
 | `GET` | `/api/v1/transactions/active` | List all active borrowings |
 | `GET` | `/api/v1/transactions/overdue` | List overdue borrowings |
@@ -222,7 +226,7 @@ Run the complete Maven test suite with:
 ./mvnw test
 ```
 
-The repository currently has 110 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
+The repository currently has 125 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
 
 ## History
 
@@ -230,7 +234,7 @@ The project started as a CLI app: a single `Library` class with menu-driven inte
 
 ## What's next
 
-Planned work includes authentication and authorization, OpenAPI documentation, donation endpoints, a React web interface, and AI recommendations. See [ROADMAP.md](./ROADMAP.md) for the full plan.
+Planned work includes authentication and authorization, OpenAPI documentation, a React web interface, and AI recommendations. See [ROADMAP.md](./ROADMAP.md) for the full plan.
 
 ## Contributing
 

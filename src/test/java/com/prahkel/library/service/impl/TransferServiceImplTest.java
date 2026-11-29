@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.prahkel.library.dto.DonateRequest;
 import com.prahkel.library.dto.GiveawayRequest;
 import com.prahkel.library.exception.BookCopyNotFoundException;
 import com.prahkel.library.exception.BookNotAvailableException;
@@ -219,4 +220,58 @@ class TransferServiceImplTest {
         verify(bookCopyRepository).save(copy);
     }
 
+    @Test 
+    void donateToLibrary_shouldTransferOwnershipToOrganization(){
+        LibraryMember giver = new LibraryMember("Giver", "giver@test.com", MemberType.INDIVIDUAL);
+        giver.setId(1L);
+
+        LibraryMember library = new LibraryMember("City Library", "library@test.com", MemberType.ORGANIZATION);
+        library.setId(2L);
+
+        BookCopy copy = new BookCopy("BC-1", BookCondition.GOOD,
+            LocalDate.of(2026, 11, 23), giver, CopyVisibility.PUBLIC);
+        copy.setId(10L);
+
+        when(bookCopyRepository.findById(10L)).thenReturn(Optional.of(copy));
+        when(libraryMemberRepository.findById(2L)).thenReturn(Optional.of(library));
+        when(borrowingRepository.existsByBookCopyIdAndStatusIn(10L, OPEN_STATUSES)).thenReturn(false);
+        when(ownershipTransferRepository.save(any(OwnershipTransfer.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        OwnershipTransfer result = transferService.donateToLibrary(new DonateRequest(10L,2L));
+
+         assertThat(copy.getOwner()).isEqualTo(library);
+        assertThat(copy.getVisibility()).isEqualTo(CopyVisibility.PRIVATE);
+        assertThat(copy.isAvailable()).isTrue();
+        assertThat(result.getFromMember()).isEqualTo(giver);
+        assertThat(result.getToMember()).isEqualTo(library);
+        assertThat(result.getToMember().getType()).isEqualTo(MemberType.ORGANIZATION);
+        assertThat(result.getType()).isEqualTo(TransactionType.LIBRARY_DONATION);
+        assertThat(result.getTransferDate()).isEqualTo(LocalDate.of(2026, 11, 23));
+        assertThat(result.getStatus()).isEqualTo(TransferStatus.TRANSFERRED);
+        verify(bookCopyRepository).save(copy);
+    }
+
+    @Test 
+    void donateToLibrary_shouldThrowWhenRecienptIsNotAnOrganization() {
+        LibraryMember giver = new LibraryMember("Giver", "giver@test.com", MemberType.INDIVIDUAL);
+        giver.setId(1L);
+
+        LibraryMember recipient = new LibraryMember("City Library", "library@test.com", MemberType.INDIVIDUAL);
+        recipient.setId(2L);
+
+        BookCopy copy = new BookCopy("BC-1", BookCondition.GOOD,
+            LocalDate.of(2026, 11, 23), giver, CopyVisibility.PUBLIC);
+        copy.setId(10L);
+
+        when(bookCopyRepository.findById(10L)).thenReturn(Optional.of(copy));
+        when(libraryMemberRepository.findById(2L)).thenReturn(Optional.of(recipient));
+
+        assertThrows(BookNotAvailableException.class,
+            () -> transferService.donateToLibrary(new DonateRequest(10L, 2L))
+        );
+
+        verify(bookCopyRepository, never()).save(any(BookCopy.class));
+        verify(ownershipTransferRepository, never()).save(any(OwnershipTransfer.class));
+    }
 }

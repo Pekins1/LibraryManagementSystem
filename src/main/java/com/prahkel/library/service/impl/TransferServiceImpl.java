@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import com.prahkel.library.dto.DonateRequest;
 import com.prahkel.library.dto.GiveawayRequest;
 import com.prahkel.library.exception.BookCopyNotFoundException;
 import com.prahkel.library.exception.BookNotAvailableException;
@@ -16,6 +17,7 @@ import com.prahkel.library.model.BookCopy;
 import com.prahkel.library.model.BorrowingStatus;
 import com.prahkel.library.model.CopyVisibility;
 import com.prahkel.library.model.LibraryMember;
+import com.prahkel.library.model.MemberType;
 import com.prahkel.library.model.OwnershipTransfer;
 import com.prahkel.library.model.TransactionType;
 import com.prahkel.library.repository.BookCopyRepository;
@@ -71,7 +73,7 @@ public class TransferServiceImpl implements TransferService{
         if(onLoan){
             throw new BookNotAvailableException(
                     "Book copy with ID: " + request.copyId() + 
-                    " is currently on loan and canot be given away.");
+                    " is currently on loan and cannot be given away.");
         }
 
         // Guard 2: giving a copy to yourself is a no-op transfer — reject it.
@@ -96,7 +98,55 @@ public class TransferServiceImpl implements TransferService{
                 TransactionType.GIVEAWAY_DONATION,
                 LocalDate.now(clock));
         return ownershipTransferRepository.save(transfer);
-     }
+    }
+
+    @Transactional 
+    public OwnershipTransfer donateToLibrary(@Valid @NotNull DonateRequest request){
+        BookCopy copy = bookCopyRepository.findById(request.copyId())
+            .orElseThrow(() -> new BookCopyNotFoundException(
+                    "Book copy with ID: " + request.copyId() + " not found."));
+
+        LibraryMember recipient = libraryMemberRepository.findById(request.recipientMemberId())
+                .orElseThrow(() -> new MemberNotFoundException(
+                        "Member with ID: " + request.recipientMemberId() + " not found."));
+
+        // The one new rule: a library donation only goes to an ORGANIZATION.
+        // Checked right after the recipient is loaded, before the copy guards.
+        if (recipient.getType() != MemberType.ORGANIZATION) {
+            throw new BookNotAvailableException(
+                    "Member with ID: " + request.recipientMemberId()
+                    + " is not an organization and cannot receive a library donation.");
+        }
+
+        // Guard 1: only an available copy can be donated — never one on loan.
+        boolean onLoan = borrowingRepository.existsByBookCopyIdAndStatusIn(copy.getId(), OPEN_STATUSES);
+        if (onLoan) {
+            throw new BookNotAvailableException(
+                    "Book copy with ID: " + request.copyId()
+                    + " is currently on loan and cannot be given away.");
+        }
+
+        // Guard 2: donating a copy to yourself is a no-op transfer — reject it.
+        LibraryMember giver = copy.getOwner();
+        if (giver.getId().equals(recipient.getId())) {
+            throw new BookNotAvailableException(
+                    "Member with ID " + recipient.getId()
+                    + " already owns book copy with ID " + request.copyId() + ".");
+        }
+
+        // The transfer itself: ownership moves to the library, visibility resets
+        // to PRIVATE under the new owner, availability resets to true.
+        copy.setOwner(recipient);
+        copy.setVisibility(CopyVisibility.PRIVATE);
+        copy.setIsAvailable(true);
+        bookCopyRepository.save(copy);
+
+        OwnershipTransfer transfer = new OwnershipTransfer(
+                copy, giver, recipient,
+                TransactionType.LIBRARY_DONATION,
+                LocalDate.now(clock));
+        return ownershipTransferRepository.save(transfer);
+    }
     
     
 }
