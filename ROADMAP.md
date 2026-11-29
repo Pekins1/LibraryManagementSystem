@@ -6,9 +6,9 @@ Use this guide to track the transition from a traditional library management sys
 
 ## Status snapshot
 
-**Reviewed:** 2026-11-22
+**Reviewed:** 2026-11-29
 **Current phase:** Phase 1 — Core Architecture & Domain Modernization (in progress)  
-**Next recommended work:** Begin Phase 1 transaction-type work by defining loan/donation transaction types and completing service rules/tests; then continue Phase 2 by adding authorization, donation endpoints, and API documentation.
+**Next recommended work:** Transaction types and donation workflows are implemented. Next, complete Phase 2 authorization and OpenAPI documentation, then proceed to the Phase 4 React frontend.
 
 Status reflects files found in the repository on the reviewed date; it is not a claim that an item has been tested or deployed.
 
@@ -30,12 +30,12 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
 
 | Area | Status | Repository evidence / implementation details |
 |---|---|---|
-| Core domain and service layers | `[~]` | Domain models, services, DTOs, repositories, and exceptions are present. `ReportServiceImpl` provides reporting delegates, counts, overdue-borrowing filtering, and late-fee totals. A dedicated `P2PLibraryWebApplication` entry point exists and the Spring context test passes. Book copies have library-member ownership, `PRIVATE`/`PUBLIC` visibility, and physical condition. Loan/donation transaction types and donation workflows are not implemented. The legacy terminal `LibraryApplication.java` remains disabled at `src/legacy/LibraryApplication.java.disabled`. |
-| API and transport layer | `[~]` | Active REST endpoints are implemented by `CatalogController`, `DiscoveryController`, `MemberController`, and `TransactionController`; `GlobalExceptionHandler` handles API errors. Authentication/authorization, donation endpoints, and OpenAPI documentation remain outstanding. |
-| PostgreSQL persistence | `[~]` | JPA mappings, repositories, PostgreSQL driver, a PostgreSQL profile with environment-based connection values, Flyway dependencies, and an initial schema migration are present. The default profile is still `dev` with H2; PostgreSQL migration execution and mappings are verified against PostgreSQL. |
+| Core domain and service layers | `[~]` | Domain models, services, DTOs, repositories, and exceptions are present. `ReportServiceImpl` provides reporting delegates, counts, overdue-borrowing filtering, and late-fee totals. A dedicated `P2PLibraryWebApplication` entry point exists and the Spring context test passes. Book copies have library-member ownership, `PRIVATE`/`PUBLIC` visibility, and physical condition. Transaction types and ownership transfers are implemented with `OwnershipTransfer`, `TransactionType`, `TransferStatus`, `V2__ownership__transfers.sql`, and `TransferService` giveaway and donation flows; complete owner authorization remains. The legacy terminal `LibraryApplication.java` remains disabled at `src/legacy/LibraryApplication.java.disabled`. |
+| API and transport layer | `[~]` | Active REST endpoints are implemented by `CatalogController`, `DiscoveryController`, `MemberController`, and `TransactionController`; `GlobalExceptionHandler` handles API errors. Giveaway and library-donation endpoints are implemented. Authentication/authorization and OpenAPI documentation remain outstanding. |
+| PostgreSQL persistence | `[~]` | JPA mappings, repositories, PostgreSQL driver, a PostgreSQL profile with environment-based connection values, Flyway dependencies, and the `V1` initial schema plus `V2__ownership__transfers.sql` are present. The default profile is still `dev` with H2; PostgreSQL migration execution and mappings are verified against PostgreSQL. |
 | React frontend dashboard | `[ ]` | A frontend application workspace was not found. |
 | AI recommendation engine | `[ ]` | No recommendation algorithms or AI integration were found. |
-| Automated testing | `[~]` | The Maven test suite passes: 110 tests across controller, application-context, repository, and service suites. Controller routes, public-copy discovery, repository behavior, and core service behavior have tests. Donation workflow and authorization coverage remain outstanding. |
+| Automated testing | `[~]` | The Maven test suite passes: 125 tests across controller, application-context, repository, and service suites. Controller routes, public-copy discovery, repository behavior, core service behavior, and donation workflows have tests. Authorization coverage remains outstanding. |
 
 ## Roadmap and checklists
 
@@ -51,8 +51,8 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
 - `[x]` Add library-member ownership to book copies.
 - `[x]` Add copy visibility values `PRIVATE` and `PUBLIC`.
 - `[x]` Track physical copy condition, including `NEW`, `LIKE_NEW`, `GOOD`, `FAIR`, and `POOR`.
-- `[ ]` Add transaction types such as `LOAN`, `GIVEAWAY_DONATION`, and `LIBRARY_DONATION`.
-- `[~]` Update service rules and tests for visibility and lending: public-copy discovery and borrowing of public copies are covered; donation flows and complete owner authorization rules remain.
+- `[x]` Add transaction types such as `LOAN`, `GIVEAWAY_DONATION`, and `LIBRARY_DONATION`.
+- `[~]` Update service rules and tests for visibility and lending: public-copy discovery, borrowing of public copies, giveaway, and donation flows are covered; complete owner authorization remains.
 
 **Exit criteria:** The dedicated web backend application boots successfully without launching the legacy terminal interface; domain models and services support peer-to-peer ownership, visibility, loan/donation transaction types, and agreed exchange rules; and the corresponding service tests pass.
 
@@ -66,7 +66,7 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
 - `[~]` **Community exchange and discovery:**
   - `[x]` Implement `GET /api/v1/discovery` to browse community books.
   - `[x]` Implement `POST /api/v1/transactions/borrow` to request a book loan.
-  - `[ ]` Implement `POST /api/v1/transactions/donate` for listing or claiming donated books; define the exact workflow and permissions before implementation.
+  - `[x]` Implement `POST /api/v1/transactions/donate` to donate a copy to an `ORGANIZATION` member; the giveaway endpoint covers giving a copy to any member.
 - `[ ]` **Security and authorization:**
   - `[ ]` Select and implement an authentication approach (for example, OAuth2/OIDC or JWT).
   - `[ ]` Restrict personal catalogs and enforce ownership and transaction permissions.
@@ -75,7 +75,7 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
     - `[x]` Return consistent structured errors from global exception handling.
 - `[~]` **API documentation and tests:**
   - `[ ]` Generate OpenAPI documentation for public and authenticated endpoints.
-  - `[~]` Controller tests cover existing routes and error handling; authorization and donation cases remain.
+  - `[~]` Controller tests cover existing routes and error handling; donation cases are covered, while authorization cases remain.
 
 **Exit criteria:** Endpoints validate input, enforce privacy rules, manage exchange states, are documented, and pass API-level tests.
 
@@ -85,7 +85,7 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
 
 - `[x]` Add JPA entity mappings and PostgreSQL dependencies.
 - `[x]` **Configure the datasource:** Add a PostgreSQL profile with environment-based URL and credentials. The default application profile is `dev` using H2; PostgreSQL credentials can be supplied through environment variables.
-- `[x]` **Add database migrations:** Flyway applies the initial migration for current members, books, copies, borrowers, and borrowings; PostgreSQL-backed tests verify the resulting schema against Hibernate mappings. Add follow-on migrations for new transaction types and donation workflows as the domain is completed.
+- `[x]` **Add database migrations:** Flyway applies the initial migration for current members, books, copies, borrowers, and borrowings. `V2__ownership__transfers.sql` creates the ownership-transfer table; PostgreSQL-backed tests verify the schema against Hibernate mappings.
 - `[~]` **Enforce data integrity:** The initial migration defines key foreign keys and uniqueness constraints. Add and review indexes for common search and lookup fields (for example title, author, ISBN, owner, and visibility).
 - `[x]` **Add integration testing:** PostgreSQL-backed repository tests exercise persistence, visibility queries, and constraints against a native local PostgreSQL database. CI is configured to run them against a PostgreSQL 17 service container. Flyway migrations and Hibernate schema validation are enabled for these tests.
 - `[x]` Document local PostgreSQL setup and safe handling of credentials; `.env` is gitignored and `.env.example` contains local placeholder values only.
@@ -125,9 +125,8 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
 
 ## Recommended implementation order
 
-1. **Build Phase 1 transaction types next:** Define loan/donation transaction types, complete ownership and visibility rules in services, and test the remaining lending and donation cases. The web backend entry point, member ownership, visibility, condition tracking, and initial public-copy discovery are already present.
-2. **Build Phase 4 frontend:** Initialize React and implement personal collection, community discovery, and exchange workflows against the API contract.
-3. **Integrate Phase 5 recommendations:** Define data-use rules and recommendation behavior, then build and connect the recommendation service after core workflows are stable.
+1. **Build Phase 4 frontend:** Initialize React and implement personal collection, community discovery, and exchange workflows against the API contract.
+2. **Integrate Phase 5 recommendations:** Define data-use rules and recommendation behavior, then build and connect the recommendation service after core workflows are stable.
 
 ## Progress update procedure
 

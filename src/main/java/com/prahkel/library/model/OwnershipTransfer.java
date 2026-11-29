@@ -54,7 +54,7 @@ public class OwnershipTransfer {
     // Getters and setters for every field (id, bookCopy, fromMember,
     // toMember, type, transferDate, status) — same style as Borrowing.
 
-    public long getId(){
+    public Long getId(){
         return id;
     }
 
@@ -66,7 +66,7 @@ public class OwnershipTransfer {
         return bookCopy;
     }
 
-    public void setCopy(BookCopy bookCopy){
+    public void setBookCopy(BookCopy bookCopy){
         this.bookCopy = bookCopy;
     }
 

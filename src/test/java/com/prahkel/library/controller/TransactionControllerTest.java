@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.prahkel.library.dto.BorrowBookRequest;
+import com.prahkel.library.dto.DonateRequest;
 import com.prahkel.library.dto.GiveawayRequest;
 import com.prahkel.library.dto.ReturnBookRequest;
 import com.prahkel.library.exception.BookCopyNotFoundException;
@@ -434,13 +435,14 @@ public class TransactionControllerTest {
     void giveAway_shouldReturn400WhenRequestIsBad() throws Exception{
         GiveawayRequest giveAway = new GiveawayRequest(null, 2L);
 
-        verify(transferService,never()).giveAway(any(GiveawayRequest.class));
-
+        
         mockMvc.perform(post("/api/v1/transactions/giveaway")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(giveAway)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+
+        verify(transferService,never()).giveAway(any(GiveawayRequest.class));
     }
 
     @Test 
@@ -459,6 +461,49 @@ public class TransactionControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
         
+    }
+
+    @Test 
+    void donateToLibrary_shouldReturn201WithTransfer() throws Exception{
+        LibraryMember giver = new LibraryMember("Giver", "giver@test.com", MemberType.INDIVIDUAL);
+        giver.setId(1L);
+
+        LibraryMember library = new LibraryMember("City Library", "library@test.com", MemberType.ORGANIZATION);
+        library.setId(2L);
+
+        BookCopy copy = new BookCopy("BC-1", BookCondition.GOOD,
+            LocalDate.of(2026, 11, 23), giver, CopyVisibility.PUBLIC);
+        copy.setId(10L);
+
+        OwnershipTransfer transfer = new OwnershipTransfer(copy, giver, library, 
+            TransactionType.LIBRARY_DONATION,LocalDate.of(2026, 11, 23));
+        transfer.setId(1L);
+
+        when(transferService.donateToLibrary(any(DonateRequest.class))).thenReturn(transfer);
+
+        mockMvc.perform(post("/api/v1/transactions/donate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"copyId\":10,\"recipientMemberId\":2}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("LIBRARY_DONATION"))
+                .andExpect(jsonPath("$.status").value("TRANSFERRED"))
+                .andExpect(jsonPath("$.fromMemberId").value(1))
+                .andExpect(jsonPath("$.toMemberId").value(2));
+    }
+
+    @Test 
+    void donateToLibrary_shouldReturn409WhenRecipientIsNotAnOrganization() throws Exception {
+        DonateRequest donate = new DonateRequest(10L, 2L);
+
+        when(transferService.donateToLibrary(any(DonateRequest.class))).thenThrow(
+            new BookNotAvailableException("Member with ID: 2, is not an organization.")
+        );
+
+        mockMvc.perform(post("/api/v1/transactions/donate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(donate)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
     }
 }
 

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.prahkel.library.dto.BorrowBookRequest;
 import com.prahkel.library.dto.BorrowingResponse;
+import com.prahkel.library.dto.DonateRequest;
 import com.prahkel.library.dto.GiveawayRequest;
 import com.prahkel.library.dto.OwnershipTransferResponse;
 import com.prahkel.library.dto.ReturnBookRequest;
@@ -92,6 +93,15 @@ public class TransactionController {
     public ResponseEntity<OwnershipTransferResponse> giveAwayACopy(
             @Valid @RequestBody GiveawayRequest request) {
         OwnershipTransfer transfer = transferService.giveAway(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(OwnershipTransferResponse.from(transfer));
+    }
+
+    @PostMapping("/donate")
+    public ResponseEntity<OwnershipTransferResponse> donateToLibrary(
+            @Valid @RequestBody DonateRequest request) {
+        OwnershipTransfer transfer = transferService.donateToLibrary(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(OwnershipTransferResponse.from(transfer));
