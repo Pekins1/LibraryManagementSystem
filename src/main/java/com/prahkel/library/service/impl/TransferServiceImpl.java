@@ -123,7 +123,7 @@ public class TransferServiceImpl implements TransferService{
         if (onLoan) {
             throw new BookNotAvailableException(
                     "Book copy with ID: " + request.copyId()
-                    + " is currently on loan and cannot be given away.");
+                    + " is currently on loan and cannot be donated.");
         }
 
         // Guard 2: donating a copy to yourself is a no-op transfer — reject it.

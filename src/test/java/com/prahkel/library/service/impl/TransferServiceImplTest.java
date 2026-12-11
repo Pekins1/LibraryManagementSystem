@@ -253,7 +253,7 @@ class TransferServiceImplTest {
     }
 
     @Test 
-    void donateToLibrary_shouldThrowWhenRecienptIsNotAnOrganization() {
+    void donateToLibrary_shouldThrowWhenRecipientIsNotAnOrganization() {
         LibraryMember giver = new LibraryMember("Giver", "giver@test.com", MemberType.INDIVIDUAL);
         giver.setId(1L);
 

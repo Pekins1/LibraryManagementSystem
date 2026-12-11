@@ -33,6 +33,7 @@ import com.prahkel.library.exception.BorrowLimitExceededException;
 import com.prahkel.library.exception.BorrowerNotFoundException;
 import com.prahkel.library.exception.BorrowingNotFoundException;
 import com.prahkel.library.exception.InvalidCopyStateException;
+import com.prahkel.library.exception.InvalidCredentialsException;
 import com.prahkel.library.exception.MemberAlreadyExistsException;
 import com.prahkel.library.exception.MemberNotFoundException;
 
@@ -164,5 +165,16 @@ public class GlobalExceptionHandler {
             "An unexpected error occurred",   // <-- generic for the client
             request.getRequestURI()));
     }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleUnauthorized(
+            RuntimeException ex, HttpServletRequest request) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.UNAUTHORIZED.value(), // 401 
+                    "Unauthorized",
+                    ex.getMessage(),
+                    request.getRequestURI()));
+            }
 
 }
