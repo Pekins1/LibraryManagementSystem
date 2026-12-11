@@ -1,0 +1,1 @@
+ALTER TABLE library_members ADD COLUMN password_hash VARCHAR(255);

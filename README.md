@@ -166,6 +166,15 @@ Base path: `/api/v1/catalog`
 | `POST` | `/api/v1/catalog/{id}/archive` | Archive a book |
 | `PATCH` | `/api/v1/catalog/{copyId}/visibility` | Change a copy's visibility (`PRIVATE` or `PUBLIC`) |
 
+### Authentication
+
+Base path: `/api/v1/auth`
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/v1/auth/register` | Register a member with a password |
+| `POST` | `/api/v1/auth/login` | Authenticate and receive a JWT |
+
 ### Members
 
 Base path: `/api/v1/members`
@@ -226,7 +235,7 @@ Run the complete Maven test suite with:
 ./mvnw test
 ```
 
-The repository currently has 125 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
+The repository currently has 139 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
 
 ## History
 
@@ -234,7 +243,7 @@ The project started as a CLI app: a single `Library` class with menu-driven inte
 
 ## What's next
 
-Planned work includes authentication and authorization, OpenAPI documentation, a React web interface, and AI recommendations. See [ROADMAP.md](./ROADMAP.md) for the full plan.
+Planned work includes API authorization, OpenAPI documentation, a React web interface, and AI recommendations. See [ROADMAP.md](./ROADMAP.md) for the full plan.
 
 ## Contributing
 

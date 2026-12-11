@@ -32,6 +32,9 @@ public class LibraryMember {
     @Column(nullable = false)
     private MemberType type;
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     protected LibraryMember(){
 
     }
@@ -73,6 +76,14 @@ public class LibraryMember {
 
     public void setType(MemberType type){
         this.type = type;
+    }
+
+    public String getPasswordHash(){
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash){
+        this.passwordHash = passwordHash;
     }
 
 }

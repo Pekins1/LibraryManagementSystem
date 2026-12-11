@@ -6,9 +6,9 @@ Use this guide to track the transition from a traditional library management sys
 
 ## Status snapshot
 
-**Reviewed:** 2026-11-29
+**Reviewed:** 2026-12-10
 **Current phase:** Phase 1 — Core Architecture & Domain Modernization (in progress)  
-**Next recommended work:** Transaction types and donation workflows are implemented. Next, complete Phase 2 authorization and OpenAPI documentation, then proceed to the Phase 4 React frontend.
+**Next recommended work:** Authentication registration and login are implemented. Complete API request authentication, 401 protection, role checks, and OpenAPI documentation, then proceed to the Phase 4 React frontend.
 
 Status reflects files found in the repository on the reviewed date; it is not a claim that an item has been tested or deployed.
 
@@ -31,11 +31,11 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
 | Area | Status | Repository evidence / implementation details |
 |---|---|---|
 | Core domain and service layers | `[~]` | Domain models, services, DTOs, repositories, and exceptions are present. `ReportServiceImpl` provides reporting delegates, counts, overdue-borrowing filtering, and late-fee totals. A dedicated `P2PLibraryWebApplication` entry point exists and the Spring context test passes. Book copies have library-member ownership, `PRIVATE`/`PUBLIC` visibility, and physical condition. Transaction types and ownership transfers are implemented with `OwnershipTransfer`, `TransactionType`, `TransferStatus`, `V2__ownership__transfers.sql`, and `TransferService` giveaway and donation flows; complete owner authorization remains. The legacy terminal `LibraryApplication.java` remains disabled at `src/legacy/LibraryApplication.java.disabled`. |
-| API and transport layer | `[~]` | Active REST endpoints are implemented by `CatalogController`, `DiscoveryController`, `MemberController`, and `TransactionController`; `GlobalExceptionHandler` handles API errors. Giveaway and library-donation endpoints are implemented. Authentication/authorization and OpenAPI documentation remain outstanding. |
+| API and transport layer | `[~]` | Active REST endpoints are implemented by `CatalogController`, `DiscoveryController`, `MemberController`, `TransactionController`, and `AuthController`; `GlobalExceptionHandler` handles API errors. Giveaway, library-donation, registration, and login endpoints are implemented. API request authentication/authorization and OpenAPI documentation remain outstanding. |
 | PostgreSQL persistence | `[~]` | JPA mappings, repositories, PostgreSQL driver, a PostgreSQL profile with environment-based connection values, Flyway dependencies, and the `V1` initial schema plus `V2__ownership__transfers.sql` are present. The default profile is still `dev` with H2; PostgreSQL migration execution and mappings are verified against PostgreSQL. |
 | React frontend dashboard | `[ ]` | A frontend application workspace was not found. |
 | AI recommendation engine | `[ ]` | No recommendation algorithms or AI integration were found. |
-| Automated testing | `[~]` | The Maven test suite passes: 125 tests across controller, application-context, repository, and service suites. Controller routes, public-copy discovery, repository behavior, core service behavior, and donation workflows have tests. Authorization coverage remains outstanding. |
+| Automated testing | `[~]` | The Maven test suite passes: 139 tests across controller, application-context, repository, security, and service suites. Controller routes, authentication registration/login, public-copy discovery, repository behavior, core service behavior, and donation workflows have tests. API authorization coverage remains outstanding. |
 
 ## Roadmap and checklists
 
@@ -68,14 +68,14 @@ Deliver a modular, scalable platform that empowers individuals and libraries to:
   - `[x]` Implement `POST /api/v1/transactions/borrow` to request a book loan.
   - `[x]` Implement `POST /api/v1/transactions/donate` to donate a copy to an `ORGANIZATION` member; the giveaway endpoint covers giving a copy to any member.
 - `[ ]` **Security and authorization:**
-  - `[ ]` Select and implement an authentication approach (for example, OAuth2/OIDC or JWT).
+  - `[~]` Implement registration and login using BCrypt password hashing and JWT issuance; authenticated API requests, 401 protection for protected routes, and role checks remain open.
   - `[ ]` Restrict personal catalogs and enforce ownership and transaction permissions.
 - `[ ]` **Validation and exception handling:**
   - `[~]` Validate requests and apply privacy and availability rules (for example, reject requests for private books). Request validation and public-copy borrowing are implemented; complete owner authorization remains.
     - `[x]` Return consistent structured errors from global exception handling.
 - `[~]` **API documentation and tests:**
   - `[ ]` Generate OpenAPI documentation for public and authenticated endpoints.
-  - `[~]` Controller tests cover existing routes and error handling; donation cases are covered, while authorization cases remain.
+  - `[~]` Controller tests cover existing routes, authentication registration/login, and error handling; donation cases are covered, while API authorization cases remain.
 
 **Exit criteria:** Endpoints validate input, enforce privacy rules, manage exchange states, are documented, and pass API-level tests.
 
