@@ -23,7 +23,7 @@ public class JwtService {
     private final SecretKey key;
 
     // How many minutes a newly generated token remains valid.
-    private final long expirationMinates;
+    private final long expirationMinutes;
 
     // Clock abstraction used for issued-at and expiration timestamps.
     private final Clock clock;
@@ -40,7 +40,7 @@ public class JwtService {
                     Clock clock) {
         // Convert the configured secret into a secure HMAC key for signing JWTs.
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        this.expirationMinates = expirationMinutes;
+        this.expirationMinutes = expirationMinutes;
         this.clock = clock;
     }
 
@@ -66,7 +66,7 @@ public class JwtService {
                 // Record when the token was issued.
                 .issuedAt(Date.from(now))
                 // Set the token to expire after the configured number of minutes.
-                .expiration(Date.from(now.plus(expirationMinates, ChronoUnit.MINUTES)))
+                .expiration(Date.from(now.plus(expirationMinutes, ChronoUnit.MINUTES)))
                 // Sign the complete payload with the HMAC key.
                 .signWith(key)
                 // Serialize the header, payload, and signature into a JWT string.

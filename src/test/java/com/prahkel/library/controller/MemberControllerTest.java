@@ -12,7 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,15 +24,23 @@ import com.prahkel.library.exception.MemberAlreadyExistsException;
 import com.prahkel.library.exception.MemberNotFoundException;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAuthenticationEntryPoint;
+import com.prahkel.library.security.JwtService;
+import com.prahkel.library.security.SecurityConfig;
 import com.prahkel.library.service.LibraryMemberService;
 
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(MemberController.class)
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@WithMockUser(roles = "INDIVIDUAL")
 public class MemberControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    private JwtService jwtService;
+    
     @MockitoBean
     private LibraryMemberService memberService;
 
@@ -132,5 +143,25 @@ public class MemberControllerTest {
         verify(memberService, never()).getMemberByEmail(any());
     }
 
-    
+    @Test
+    @WithAnonymousUser
+    void getMember_shouldReturn401WithOutToken() throws Exception{
+        mockMvc.perform(get("/api/v1/members/9"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+        
+        verify(memberService, never()).getMemberById(any());
+    }
+
+    @Test
+    void getMember_shouldReturn200WithMockUser() throws Exception{
+        LibraryMember member = new LibraryMember("giver", "giver@test.com", MemberType.INDIVIDUAL);
+        member.setId(1L);
+        when(memberService.getMemberById(1L)).thenReturn(member);
+
+        mockMvc.perform(get("/api/v1/members/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("giver@test.com"));
+    }
 }

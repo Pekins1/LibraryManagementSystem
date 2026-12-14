@@ -13,6 +13,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,12 +25,20 @@ import com.prahkel.library.model.BookLifecycleStatus;
 import com.prahkel.library.model.CopyVisibility;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAuthenticationEntryPoint;
+import com.prahkel.library.security.JwtService;
+import com.prahkel.library.security.SecurityConfig;
 import com.prahkel.library.service.impl.BookServiceImpl;
 
 @WebMvcTest(DiscoveryController.class)
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@WithMockUser(roles = "INDIVIDUAL")
 public class DiscoveryControllerTest {
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @MockitoBean 
     private BookServiceImpl bookService;
