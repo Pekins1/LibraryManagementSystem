@@ -7,7 +7,7 @@ public record MemberResponse(
     Long id,
     String name,
     String email,
-    MemberType typy
+    MemberType type
 ){
     public static MemberResponse from(LibraryMember member){
         return new MemberResponse(
