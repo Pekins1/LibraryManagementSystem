@@ -22,7 +22,9 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,14 +42,22 @@ import com.prahkel.library.model.BookCopy;
 import com.prahkel.library.model.CopyVisibility;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAuthenticationEntryPoint;
+import com.prahkel.library.security.JwtService;
+import com.prahkel.library.security.SecurityConfig;
 import com.prahkel.library.service.BookService;
 
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(CatalogController.class)
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@WithMockUser(roles = "INDIVIDUAL")
 class CatalogControllerTest {
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @MockitoBean
     private BookService bookService;

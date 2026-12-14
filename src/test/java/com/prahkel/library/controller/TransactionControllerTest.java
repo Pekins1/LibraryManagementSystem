@@ -16,7 +16,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,15 +42,23 @@ import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
 import com.prahkel.library.model.OwnershipTransfer;
 import com.prahkel.library.model.TransactionType;
+import com.prahkel.library.security.JwtAuthenticationEntryPoint;
+import com.prahkel.library.security.JwtService;
+import com.prahkel.library.security.SecurityConfig;
 import com.prahkel.library.service.impl.BorrowServiceImpl;
 import com.prahkel.library.service.TransferService;
 
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(TransactionController.class)
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@WithMockUser(roles = "INDIVIDUAL")
 public class TransactionControllerTest {
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @MockitoBean 
     private BorrowServiceImpl borrowService;
@@ -371,8 +381,6 @@ public class TransactionControllerTest {
 
     @Test 
     void giveAway_shouldReturn201WithTransfer() throws Exception {
-
-
         LibraryMember giver = new LibraryMember("Giver", "giver@test.com", MemberType.INDIVIDUAL);
         giver.setId(1L);
         LibraryMember recipient = new LibraryMember("Recipient", "recipient@test.com", MemberType.INDIVIDUAL);

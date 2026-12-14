@@ -235,7 +235,7 @@ Run the complete Maven test suite with:
 ./mvnw test
 ```
 
-The repository currently has 139 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
+The repository currently has 145 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
 
 ## History
 
