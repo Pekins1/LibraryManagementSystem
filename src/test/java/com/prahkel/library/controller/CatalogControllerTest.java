@@ -42,6 +42,7 @@ import com.prahkel.library.model.BookCopy;
 import com.prahkel.library.model.CopyVisibility;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAccessDeniedHandler;
 import com.prahkel.library.security.JwtAuthenticationEntryPoint;
 import com.prahkel.library.security.JwtService;
 import com.prahkel.library.security.SecurityConfig;
@@ -50,7 +51,7 @@ import com.prahkel.library.service.BookService;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(CatalogController.class)
-@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
 @WithMockUser(roles = "INDIVIDUAL")
 class CatalogControllerTest {
     @Autowired

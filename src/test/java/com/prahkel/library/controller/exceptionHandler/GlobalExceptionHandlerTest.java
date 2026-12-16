@@ -20,13 +20,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.prahkel.library.controller.CatalogController;
+import com.prahkel.library.security.JwtAccessDeniedHandler;
 import com.prahkel.library.security.JwtAuthenticationEntryPoint;
 import com.prahkel.library.security.JwtService;
 import com.prahkel.library.security.SecurityConfig;
 import com.prahkel.library.service.BookService;
 
 @WebMvcTest(CatalogController.class)
-@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
 @WithMockUser(roles = "INDIVIDUAL")
 class GlobalExceptionHandlerTest {
 
