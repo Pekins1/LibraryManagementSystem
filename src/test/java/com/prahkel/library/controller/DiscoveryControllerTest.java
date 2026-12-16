@@ -25,14 +25,14 @@ import com.prahkel.library.model.BookLifecycleStatus;
 import com.prahkel.library.model.CopyVisibility;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAccessDeniedHandler;
 import com.prahkel.library.security.JwtAuthenticationEntryPoint;
 import com.prahkel.library.security.JwtService;
 import com.prahkel.library.security.SecurityConfig;
 import com.prahkel.library.service.impl.BookServiceImpl;
 
 @WebMvcTest(DiscoveryController.class)
-@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
-@WithMockUser(roles = "INDIVIDUAL")
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
 public class DiscoveryControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -94,5 +94,34 @@ public class DiscoveryControllerTest {
         mockMvc.perform(get("/api/v1/discovery"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
+    }
+
+    @Test
+    @WithMockUser(roles = "INDIVIDUAL")
+    void getDiscoverableCopies_shouldReturn200WithAuthorizedUsers() throws Exception{
+        LibraryMember owner = new LibraryMember("owner", "example2@gmail.com ", MemberType.INDIVIDUAL);
+        owner.setId(1L);
+
+        Book savedBook = new Book("Dune", "Frank Herbert", "Sci-Fi", "9780441173481", 
+        1965);
+        savedBook.setId(20L);
+        savedBook.setLifecycleStatus(BookLifecycleStatus.ACTIVE);
+
+
+        BookCopy savedCopy = new BookCopy(
+            "BC_001", BookCondition.LIKE_NEW, LocalDate.of(2025, 9, 23),
+             owner, CopyVisibility.PUBLIC);
+        savedCopy.setId(30L);
+        savedCopy.setIsAvailable(true);
+        savedCopy.setBook(savedBook);
+
+        when(bookService.getDiscoverableCopies()).thenReturn(List.of(savedCopy));
+
+        mockMvc.perform(get("/api/v1/discovery"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].bookId").value(20))
+                .andExpect(jsonPath("$[0].ownerId").value(1))
+                .andExpect(jsonPath("$[0].visibility").value("PUBLIC"));
+                
     }
 }

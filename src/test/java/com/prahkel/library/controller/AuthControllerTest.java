@@ -23,6 +23,7 @@ import com.prahkel.library.exception.InvalidCredentialsException;
 import com.prahkel.library.exception.MemberAlreadyExistsException;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAccessDeniedHandler;
 import com.prahkel.library.security.JwtAuthenticationEntryPoint;
 import com.prahkel.library.security.JwtService;
 import com.prahkel.library.security.SecurityConfig;
@@ -31,7 +32,7 @@ import com.prahkel.library.service.AuthService;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(AuthController.class)
-@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
 public class AuthControllerTest {
     @Autowired
     private MockMvc mockMvc;

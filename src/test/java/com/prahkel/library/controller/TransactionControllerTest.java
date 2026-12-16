@@ -12,12 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,6 +44,7 @@ import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
 import com.prahkel.library.model.OwnershipTransfer;
 import com.prahkel.library.model.TransactionType;
+import com.prahkel.library.security.JwtAccessDeniedHandler;
 import com.prahkel.library.security.JwtAuthenticationEntryPoint;
 import com.prahkel.library.security.JwtService;
 import com.prahkel.library.security.SecurityConfig;
@@ -51,7 +54,7 @@ import com.prahkel.library.service.TransferService;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(TransactionController.class)
-@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
 @WithMockUser(roles = "INDIVIDUAL")
 public class TransactionControllerTest {
     @Autowired
@@ -208,6 +211,7 @@ public class TransactionControllerTest {
     }
 
     @Test 
+    @WithMockUser(roles = "ORGANIZATION")
     void getActiveBorrowingsForBorrower_shouldReturn200WithActiveList() throws Exception{
         Borrower borrower = new Borrower("test", "example@gmail.com");
         borrower.setId(9L);
@@ -240,6 +244,7 @@ public class TransactionControllerTest {
     }
 
     @Test 
+    @WithMockUser(roles = "ORGANIZATION")
     void getBorrowingHistoryForBorrower_shouldReturn200WithHistoryList() throws Exception{
         Borrower borrower = new Borrower("test", "example@gmail.com");
         borrower.setId(9L);
@@ -278,6 +283,7 @@ public class TransactionControllerTest {
     }
 
     @Test 
+    @WithMockUser(roles = "ORGANIZATION")
     void getAllActiveBorrowings_shouldReturn200WithActiveList() throws Exception{
         Borrower borrower = new Borrower("test", "example@gmail.com");
         borrower.setId(9L);
@@ -328,7 +334,8 @@ public class TransactionControllerTest {
                 .andExpect(jsonPath("$[1].status").value("ACTIVE"));
     }
 
-    @Test 
+    @Test
+    @WithMockUser(roles = "ORGANIZATION") 
     void getOverdueBorrowings_shouldReturn200WithOverdueList() throws Exception{
         Borrower borrower = new Borrower("test", "example@gmail.com");
         borrower.setId(9L);
@@ -377,6 +384,25 @@ public class TransactionControllerTest {
                 .andExpect(jsonPath("$[1].bookCopyId").value(30))
                 .andExpect(jsonPath("$[1].borrowerId").value(9))
                 .andExpect(jsonPath("$[1].status").value("OVERDUE"));
+    }
+
+    @Test
+    @WithMockUser(roles = "INDIVIDUAL")
+    void getOverdueBorrowings_shouldReturn403ForIndividualRole() throws Exception{
+      
+        mockMvc.perform(get("/api/v1/transactions/overdue"))
+                        .andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.status").value(403));
+        verify(borrowService, never()).getOverdueBorrowings();
+    }
+
+    @Test
+    @WithAnonymousUser
+    void getOverdueBorrowings_shouldReturn401WhenNoTokenIsProvided() throws Exception{
+        mockMvc.perform(get("/api/v1/transactions/overdue"))
+                        .andExpect(status().isUnauthorized())
+                        .andExpect(jsonPath("$.status").value(401));
+        verify(borrowService, never()).getOverdueBorrowings();
     }
 
     @Test 

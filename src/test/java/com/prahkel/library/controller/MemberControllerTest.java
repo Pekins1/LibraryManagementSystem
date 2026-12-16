@@ -24,6 +24,7 @@ import com.prahkel.library.exception.MemberAlreadyExistsException;
 import com.prahkel.library.exception.MemberNotFoundException;
 import com.prahkel.library.model.LibraryMember;
 import com.prahkel.library.model.MemberType;
+import com.prahkel.library.security.JwtAccessDeniedHandler;
 import com.prahkel.library.security.JwtAuthenticationEntryPoint;
 import com.prahkel.library.security.JwtService;
 import com.prahkel.library.security.SecurityConfig;
@@ -32,7 +33,7 @@ import com.prahkel.library.service.LibraryMemberService;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(MemberController.class)
-@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
 @WithMockUser(roles = "INDIVIDUAL")
 public class MemberControllerTest {
     @Autowired
