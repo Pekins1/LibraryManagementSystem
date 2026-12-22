@@ -31,9 +31,10 @@ The domain model includes `Book`, `BookCopy`, `LibraryMember`, `Borrower`, `Borr
 - Borrowing and return workflows
 - Ownership transfers: giveaways to any member and library donations to organization members, with transfer history recorded
 - Reporting through the 16-method `ReportService`, including counts, active and overdue borrowings, borrower history, and late fees (`$1.50` per day for 14-day loans, with overdue status calculated from due dates)
+- API authorization with JWT register/login, structured `401` responses, `ORGANIZATION`-only `403` responses, and public discovery
 - Structured validation and application error responses
 - PostgreSQL/Flyway persistence and H2 development persistence
-- 125 passing tests
+- 148 passing tests
 
 ## Project structure
 
@@ -235,7 +236,7 @@ Run the complete Maven test suite with:
 ./mvnw test
 ```
 
-The repository currently has 145 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
+The repository currently has 148 tests. The 3 repository tests connect to a local PostgreSQL `library_test` database (see `src/test/resources/application-pgtest.properties`), so PostgreSQL must be running locally or those 3 tests will fail.
 
 ## History
 
@@ -243,8 +244,13 @@ The project started as a CLI app: a single `Library` class with menu-driven inte
 
 ## What's next
 
-Planned work includes API authorization, OpenAPI documentation, a React web interface, and AI recommendations. See [ROADMAP.md](./ROADMAP.md) for the full plan.
+Planned work includes OpenAPI documentation, a React web interface, and AI recommendations. See [ROADMAP.md](./ROADMAP.md) for the full plan.
 
 ## Contributing
 
 This is a portfolio project. Contributions that improve the REST API, persistence, reporting, validation, documentation, or platform workflows are welcome.
+
+## Links
+
+- Dev.to series: https://dev.to/pekins1
+- LinkedIn: https://www.linkedin.com/in/rahkelpekins
